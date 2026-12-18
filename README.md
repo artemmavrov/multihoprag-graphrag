@@ -14,7 +14,7 @@ Built with **uv**, **Qdrant**, **MLflow**, **NetworkX + SciPy Sparse Personalize
 ## Project Structure
 
 ```text
-lab-7/
+multihoprag-graphrag/
 ├── src/graphrag_bench/
 │   ├── config.py
 │   ├── tokens.py
