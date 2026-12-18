@@ -1,61 +1,71 @@
-# GraphRAG vs Vector & Hybrid RAG on MultiHopRAG: Pareto Optimality Report
+# GraphRAG vs Vector и Hybrid RAG на MultiHopRAG: отчёт и анализ Парето-оптимальности
 
-## 1. Executive Summary
+## 1. Краткое резюме
 
-We benchmarked **16 retrieval and context-compression configurations** on the full **MultiHopRAG** corpus (**609 articles**, **1,394,467 raw corpus tokens**) and evaluation split (**2,556 queries**: 816 `inference_query`, 856 `comparison_query`, 583 `temporal_query`, and 301 `null_query`).
+Проведено сравнительное исследование **16 конфигураций поиска и сжатия контекста** на полном корпусе датасета [`yixuantt/MultiHopRAG`](https://huggingface.co/datasets/yixuantt/MultiHopRAG): **609 новостных статей** (`1,394,467` токенов `cl100k_base`) и контрольная выборка из **2,556 вопросов** (`816` `inference_query`, `856` `comparison_query`, `583` `temporal_query`, `301` `null_query`). Все эксперименты выполнены локально на ноутбуке с **NVIDIA GeForce RTX 3050 4 GB VRAM** (инференс в `fp16` с поэтапной выгрузкой моделей), с использованием **Qdrant** для векторного хранения и **MLflow** (`sqlite:///mlflow.db`) для трекинга всех запусков и артефактов.
 
-Our **Pareto Champion GraphRAG (`15_pareto_champion_k6_nullgate`)** combines:
-1. **Zero-LLM Heterogeneous Knowledge Graph** (spaCy NER + SVO dependency triples + article/source/date metadata + 3-stage entity deduplication)
-2. **3-Way Hybrid Retrieval** (Seed-Assisted Sparse Personalized PageRank + Qdrant Dense `BAAI/bge-base-en-v1.5` + BM25 over sentence-level facts)
-3. **Cross-Encoder Reranking & Multi-Hop Diversity Selection** (`BAAI/bge-reranker-base` in `fp16` on RTX 3050 4 GB + per-article cap & explicit source coverage)
-4. **Article-Grouped Context Compression + 5-Fold OOF Early-Exit Null Gate**
+Наш **Парето-чемпион (`15_pareto_champion_k6_nullgate`)** объединяет:
+1. **Гетерогенный граф знаний с нулевым расходом LLM-токенов на индексацию** (`spaCy` NER + dependency SVO-триплеты + узлы метаданных `source`/`date`/`author` + 3-ступенчатая дедупликация сущностей).
+2. **Трёхкомпонентный гибридный поиск** (Seed-Assisted Sparse Personalized PageRank + Qdrant Dense `BAAI/bge-base-en-v1.5` + BM25 по атомарным предложениям-фактам).
+3. **Cross-Encoder реранкинг и multi-hop диверсификацию** (`BAAI/bge-reranker-base` в `fp16` + ограничение `max_per_article=2` + покрытие упомянутых в вопросе изданий).
+4. **Группировку контекста по статьям + 5-fold OOF Early-Exit Null Gate** (ранний отказ на `null_query` с выдачей `0` токенов).
 
-Compared to the **Vanilla Vector RAG baseline (`01_baseline_vector_chunks512_k6`)**:
-- **Document Recall@6**: `0.5665` -> **`0.7450`** (**+31.5% relative**, +17.85 pp)
-- **MRR@6**: `0.7015` -> **`0.8911`** (**+0.1896**)
-- **All-Evidence Multi-Hop Hit@6** (all 2-4 ground-truth articles retrieved): `0.2541` -> **`0.4665`** (**1.84x higher**)
-- **Null-Query Rejection Rate** (`N=301`): `0.0000` -> **`0.9203`** (`F1 = 0.9187`, `false_rejection_rate = 0.0111`)
-- **Average Context Tokens per Query (`cl100k_base`)**: `2,824.6` -> **`341.1`** (**-87.9% tokens / 8.3x reduction**)
+### Сравнение с бейзлайном (`01_baseline_vector_chunks512_k6` → `15_pareto_champion_k6_nullgate`)
 
-At `k=4`, `14_pareto_champion_k4_nullgate` achieves **`0.7099` Doc Recall@4** using only **`253.9` tokens/query** — outperforming even `Vector-512 (k=10)` (`0.6749` Doc Recall@10 at `4,699.2` tokens/query) while using **18.5x fewer tokens (-94.6%)**.
+| Метрика | Vanilla Vector RAG (`k=6`, 512 tok) | Pareto Champion GraphRAG (`k=6` + Null Gate) | Изменение |
+| --- | ---: | ---: | ---: |
+| **Document Recall@6** | 0.5665 | **0.7450** | **+31.5% отн. (+17.85 п.п.)** |
+| **MRR@6** | 0.7015 | **0.8911** | **+0.1896** |
+| **MAP@6** | 0.4150 | **0.6590** | **+0.2440** |
+| **Hit@6** | 0.9078 | **0.9747** | **+6.69 п.п.** |
+| **All-Evidence Multi-Hop Hit@6** (все 2–4 статьи ответа) | 0.2541 | **0.4665** | **в 1.84× выше** |
+| **Null-Query Rejection Rate** (`N=301`) | 0.0000 | **0.9203** (`F1=0.9187`, ложных отказов `1.11%`) | **+92.03 п.п.** |
+| **Средний расход токенов / запрос (`cl100k_base`)** | 2,824.6 | **341.1** | **-87.9% (в 8.3× меньше)** |
+
+Даже при `k=4` конфигурация **`14_pareto_champion_k4_nullgate`** выбивает **`Doc Recall@4 = 0.7099`** всего за **`253.9` токенов/запрос**, обгоняя `Vector-512 (k=10)` (`Doc Recall@10 = 0.6749` при `4,699.2` токенах) и расходуя **в 18.5 раза меньше токенов (-94.6%)**.
 
 ---
 
-## 2. Knowledge Graph Construction & Indexing Token Accounting
+## 2. Построенный граф знаний, хранение и учёт токенов индексации
 
-To minimize indexing cost while preserving multi-hop reasoning structure across articles, sources, and publication dates, we built a **zero-LLM NLP + embedding Knowledge Graph** stored alongside 5 Qdrant vector collections (`chunks_512`, `chunks_256_meta`, `facts`, `entities`, `communities`).
+### Архитектура хранения
+- **Граф знаний**: `NetworkX` (`data/kg/dedup_kg.pkl`, `data/kg/raw_kg.pkl`), словарь алиасов (`data/kg/alias_map.json`), Louvain-сообщества (`data/kg/communities.json`), статистика индексации (`data/kg/kg_stats.json`) и обученный классификатор `NullQueryGate` (`data/kg/null_gate.pkl`).
+- **Векторная БД Qdrant** (`data/qdrant_db`): 5 косинусных коллекций размерности `768` — `chunks_512` (`3,320`), `chunks_256_meta` (`6,441`), `facts` (`47,005`), `entities` (`19,773`), `communities` (`320`).
+- **Типы узлов**: `entity` (именованные сущности), `fact` (предложения-факты), `article` (статьи), `source` (СМИ: *The Verge*, *TechCrunch*, *Fortune*, *The Age* и др.), `date` (`YYYY-MM-DD`), `author`.
+- **Типы рёбер**: `SVO_RELATION` (синтаксические триплеты `Subject — Predicate — Object`), `CO_OCCURS` (совместная встречаемость сущностей в факте), `MENTIONS`, `FROM_ARTICLE`, `PUBLISHED_BY`, `PUBLISHED_ON`, `WRITTEN_BY`.
 
-| Metric | Value | Notes |
+### Учёт токенов при индексации
+
+| Параметр индексации | Значение | Комментарий |
 | --- | ---: | --- |
-| Articles Indexed | 609 | Full `yixuantt/MultiHopRAG` corpus |
-| Sentence-Level Facts | 47,005 | Cleaned sentences with `[Source \| Date \| Title]` metadata |
-| Raw Corpus Tokens (`cl100k_base`) | 1,394,467 | Total article body tokens |
-| NLP Processed Tokens | 1,383,076 | Local spaCy `en_core_web_sm` + BGE `fp16` |
-| **LLM Indexing Tokens** | **0** | **100% local extraction (zero LLM API cost)** |
-| Raw Entities -> Deduplicated Entities | 21,815 -> 19,773 | **-9.36%** via 3-stage deduplication |
-| Raw SVO Triples -> Deduplicated Triples | 2,969 -> 2,953 | Dependency-parsed `(Subject, Predicate, Object)` |
-| Co-Occurrence Edges | 72,264 | Sentence-level entity links |
-| Total Heterogeneous Graph Nodes | 67,796 | Entities + Facts + Articles + Sources + Dates + Authors |
-| Total Heterogeneous Graph Edges | 190,024 | `SVO_RELATION`, `CO_OCCURS`, `MENTIONS`, `FROM_ARTICLE`, `PUBLISHED_BY`, `PUBLISHED_ON`, `WRITTEN_BY` |
-| Raw KG Serialization -> Dedup KG Tokens | 127,866 -> 119,549 | **-6.50%** serialized KG token reduction |
-| Louvain Communities | 320 | Extractive community summaries (`32,596` total tokens) |
+| Статей в корпусе | 609 | Полный корпус `yixuantt/MultiHopRAG` |
+| Извлечённых фактов (предложений) | 47,005 | Очищенные предложения + метаданные `[Source \| Date \| Title]` |
+| Токены сырого корпуса (`cl100k_base`) | 1,394,467 | Суммарный объём текстов статей |
+| Токены, обработанные локальным NLP | 1,383,076 | `spaCy en_core_web_sm` + `BGE fp16` на RTX 3050 |
+| **LLM-токены на индексацию** | **0** | **100% локальное извлечение без API/тяжёлых LLM** |
+| Сущности: сырые → после дедупликации | 21,815 → 19,773 | **-9.36%** за счёт 3-ступенчатой канонизации |
+| SVO-триплеты: сырые → после дедупликации | 2,969 → 2,953 | Зависимости `nsubj → VERB → dobj/pobj` с учётом отрицаний |
+| Рёбра совместной встречаемости (`CO_OCCURS`) | 72,264 | Связи между сущностями в пределах одного предложения |
+| Всего узлов / рёбер в графе | 67,796 / 190,024 | Полный гетерогенный граф |
+| Сериализация KG: сырой → дедуплицированный | 127,866 → 119,549 | **-6.50%** токенов хранения сущностей и триплетов |
+| Louvain-сообщества | 320 | Экстрактивные саммари (`32,596` токенов суммарно) |
 
-### 3-Stage Entity Deduplication Pipeline
-1. **Stage A (Lexical Normalization)**: Strips articles (`the`, `a`, `an`), possessives (`'s`), corporate suffixes (`Inc.`, `Corp.`, `LLC`, `Ltd.`), collapses repeated tokens, and canonicalizes country variants (`U.S.` / `US` / `USA` -> `United States`).
-2. **Stage B (Contextual Surname & Acronym Resolution)**: Maps unambiguous single-token surnames within an article to `PERSON` full names (e.g., `Bankman-Fried` -> `Sam Bankman-Fried`) and uppercase acronyms to matching multi-word entities (`SBF` -> `Sam Bankman-Fried`, `FTC` -> `Federal Trade Commission`).
-3. **Stage C (Semantic Embedding Merging)**: Encodes canonical entities with `BAAI/bge-base-en-v1.5` and merges compatible-type pairs with cosine similarity `>= 0.90` and shared lexical cues using Union-Find.
+### 3-ступенчатая дедупликация сущностей
+1. **Stage A (лексическая нормализация)**: удаление артиклей (`the`, `a`, `an`), притяжательных окончаний (`'s`), суффиксов компаний (`Inc.`, `Corp.`, `LLC`, `Ltd.`), схлопывание повторов слов и унификация вариантов стран (`U.S.` / `US` / `USA` → `united states`).
+2. **Stage B (контекстный resolution фамилий и акронимов)**: однозначное связывание фамилий `PERSON` с полным именем внутри статьи/корпуса (`Bankman-Fried` → `Sam Bankman-Fried`) и аббревиатур с полными названиями (`SBF` → `Sam Bankman-Fried`, `FTC` → `Federal Trade Commission`).
+3. **Stage C (семантическое слияние)**: кодирование канонических сущностей `BAAI/bge-base-en-v1.5` и объединение через Union-Find пар совместимых типов с `cosine >= 0.90` и общим лексическим признаком.
 
-![Knowledge Graph Subgraph Sample](artifacts/kg_subgraph_sample.png)
+![Пример подграфа знаний](artifacts/kg_subgraph_sample.png)
 
-*(Interactive HTML graph visualization is available in [kg_interactive.html](artifacts/kg_interactive.html).)*
+*(Интерактивная версия подграфа для защиты доступна в [kg_interactive.html](artifacts/kg_interactive.html).)*
 
 ---
 
-## 3. Full Experimental Benchmark (16 Runs Tracked in MLflow)
+## 3. Результаты всех 16 экспериментов (MLflow)
 
-All 16 experiments were evaluated on the exact same 2,556 queries and logged to MLflow (`sqlite:///mlflow.db`, experiment `multihoprag-graphrag`).
+Все 16 конфигураций прогнаны на одном и том же сплите из 2,556 вопросов и залогированы в MLflow (`experiment: multihoprag-graphrag`, исходные данные в [experiment_results.json](artifacts/experiment_results.json)).
 
-| Experiment | Category | k | Doc Recall | Fact Recall | MRR | MAP | Hit@k | All-Ev Hit | Null Rej | Avg Tokens | Pareto |
+| № и название эксперимента | Группа | k | Doc Recall | Fact Recall | MRR | MAP | Hit@k | All-Ev Hit | Null Rej | Токены / запрос | Парето |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
 | `01_baseline_vector_chunks512_k6` | Vector Baseline | 6 | 0.5665 | 0.5045 | 0.7015 | 0.4150 | 0.9078 | 0.2541 | 0.000 | 2,824.6 | |
 | `02_baseline_vector_chunks512_k10` | Vector Baseline | 10 | 0.6749 | **0.6190** | 0.7082 | 0.4409 | 0.9610 | 0.3632 | 0.000 | 4,699.2 | |
@@ -67,76 +77,97 @@ All 16 experiments were evaluated on the exact same 2,556 queries and logged to 
 | `08_graphrag_community_k6` | Community Graph | 6 | 0.1252 | 0.0135 | 0.1872 | 0.0926 | 0.2581 | 0.0213 | 0.000 | 765.8 | |
 | `09_hybrid_graph_vector_pruned_k6` | Hybrid Graph+Vec | 6 | 0.6588 | 0.2742 | 0.8268 | 0.5468 | 0.9654 | 0.3344 | 0.000 | 366.9 | |
 | `10_hybrid_graph_vector_bm25_pruned_k6` | 3-Way Hybrid | 6 | 0.7057 | 0.3248 | 0.8453 | 0.5872 | 0.9792 | 0.3973 | 0.000 | 372.9 | |
-| `11_hybrid_graph_rerank_diverse_k4` | Graph+Rerank | 4 | 0.7155 | 0.3892 | 0.8968 | 0.6490 | 0.9765 | 0.4208 | 0.000 | 289.3 | * |
-| `12_hybrid_graph_rerank_diverse_k6` | Graph+Rerank | 6 | 0.7510 | 0.4163 | 0.8979 | 0.6630 | 0.9854 | 0.4692 | 0.000 | 392.0 | * |
-| `13_hybrid_graph_rerank_diverse_k10` | Graph+Rerank | 10 | **0.7727** | 0.4571 | **0.8981** | **0.6699** | **0.9871** | **0.5051** | 0.000 | 560.8 | * |
-| `14_pareto_champion_k4_nullgate` | Champion+Gate | 4 | 0.7099 | 0.3879 | 0.8900 | 0.6452 | 0.9663 | 0.4186 | **0.9203** | **253.9** | * |
-| `15_pareto_champion_k6_nullgate` | Champion+Gate | 6 | 0.7450 | 0.4150 | 0.8911 | 0.6590 | 0.9747 | 0.4665 | **0.9203** | 341.1 | * |
-| `16_pareto_champion_k10_nullgate` | Champion+Gate | 10 | 0.7660 | 0.4552 | 0.8912 | 0.6658 | 0.9761 | 0.5024 | **0.9203** | 482.0 | * |
+| `11_hybrid_graph_rerank_diverse_k4` | Graph+Rerank | 4 | 0.7155 | 0.3892 | 0.8968 | 0.6490 | 0.9765 | 0.4208 | 0.000 | 289.3 | ★ |
+| `12_hybrid_graph_rerank_diverse_k6` | Graph+Rerank | 6 | 0.7510 | 0.4163 | 0.8979 | 0.6630 | 0.9854 | 0.4692 | 0.000 | 392.0 | ★ |
+| `13_hybrid_graph_rerank_diverse_k10` | Graph+Rerank | 10 | **0.7727** | 0.4571 | **0.8981** | **0.6699** | **0.9871** | **0.5051** | 0.000 | 560.8 | ★ |
+| `14_pareto_champion_k4_nullgate` | Champion+Gate | 4 | 0.7099 | 0.3879 | 0.8900 | 0.6452 | 0.9663 | 0.4186 | **0.9203** | **253.9** | ★ |
+| **`15_pareto_champion_k6_nullgate`** | **Champion+Gate** | **6** | **0.7450** | **0.4150** | **0.8911** | **0.6590** | **0.9747** | **0.4665** | **0.9203** | **341.1** | ★ |
+| `16_pareto_champion_k10_nullgate` | Champion+Gate | 10 | 0.7660 | 0.4552 | 0.8912 | 0.6658 | 0.9761 | 0.5024 | **0.9203** | 482.0 | ★ |
 
-*\* Pareto-optimal on the `(avg_context_tokens, doc_recall)` frontier.*
-
----
-
-## 4. Pareto Optimality Analysis
-
-![Pareto Recall vs Tokens](artifacts/pareto_recall_vs_tokens.png)
-
-![Pareto MRR vs Tokens](artifacts/pareto_mrr_vs_tokens.png)
-
-1. **Pure GraphRAG vs. Vector RAG**: Standalone `07_graphrag_pure_dedup_pruned_k6` (`DocR@6=0.3761`, `452.7` tokens) uses **6.2x fewer tokens** than `01_baseline_vector_chunks512_k6` (`2,824.6` tokens), and outperforms un-deduplicated raw GraphRAG (`06_graphrag_pure_raw_k6`, `DocR@6=0.3292`, `2,950.6` tokens) on **both** quality (+4.69 pp Doc Recall) and cost (-84.7% tokens). However, pure entity-seeded PPR underperforms dense/BM25 retrieval on `inference_query` (`0.2057` Doc Recall@6) because inference questions often describe an unnamed target entity via semantic attributes rather than explicit entity names.
-2. **Global Community Summaries (`08_graphrag_community_k6`)**: Louvain community summaries excel at corpus-wide thematic questions but lose pinpoint sentence precision on MultiHopRAG (`DocR@6=0.1252`), proving empirically that MultiHopRAG requires **local multi-hop fact graphs** rather than global map-reduce summaries.
-3. **Why Hybrid Graph + Dense + BM25 Wins**: Combining Qdrant dense vectors (`0.42`), Seed-Assisted Graph PPR (`0.35`), and BM25 (`0.23`) raises `DocR@6` to `0.7057` (+13.9 pp over Vector-512, +7.6 pp over BM25, +14.2 pp over Vector+BM25 RRF) at only `372.9` tokens/query. Graph PPR contributes 2-hop structural bridges across shared entities and `[Source | Date]` metadata edges, while BM25 preserves exact lexical/temporal anchors (e.g., `"October 7, 2023"`, `"The Verge"`).
-4. **Fact Recall vs. Token Density Note**: Notice `Vector-512 (k=10)` achieves `0.6190` raw Fact Recall simply by dumping `4,699.2` tokens (~200+ sentences) into the prompt (`0.13` facts per 1k tokens). Our `k=6` Champion achieves `0.4150` Fact Recall using only `341.1` tokens (`1.22` facts per 1k tokens — **9.3x higher information density**).
+*★ — Парето-оптимальные точки на границе `(avg_context_tokens ↓, doc_recall ↑)`.*
 
 ---
 
-## 5. Breakdown by MultiHopRAG Query Type & Null-Query Gate
+## 4. Анализ Парето-оптимальности
 
-![Breakdown by Query Type](artifacts/breakdown_by_query_type.png)
+![Парето-оптимальность: Recall против расхода токенов](artifacts/pareto_recall_vs_tokens.png)
 
-| System (`k=6`) | Inference DocR | Comparison DocR | Temporal DocR | Null Rejection | False Rejection |
+![Парето-оптимальность: MRR и All-Evidence Hit против расхода токенов](artifacts/pareto_mrr_vs_tokens.png)
+
+### Ключевые выводы по графикам Парето
+1. **Доминирование гибридного GraphRAG на Парето-фронте**: все 6 точек Парето-фронта по `Document Recall` (`11`–`16`) находятся в левом верхнем углу (`254–561` токенов при `Doc Recall 0.71–0.77` и `MRR 0.89–0.90`). Классические векторные и BM25 бейзлайны (`01`–`05`) тратят в **4.5–18.5× больше токенов** и при этом уступают по `Doc Recall`, `MRR`, `MAP` и `All-Evidence Hit`.
+2. **Почему чистый GraphRAG (`06`–`07`) слабее гибридного**:
+   - Оптимизированный чистый граф (`07`) побеждает сырой (`06`) одновременно по качеству (`DocR@6: 0.3292 → 0.3761`) и по токенам (`2,950.6 → 452.7`, **-84.7%**).
+   - Однако на вопросах типа `inference_query` целевая сущность часто не названа явно (описана косвенно через события). Без плотных стартовых фактов PPR опирается только на общие узлы изданий (`The Verge`, `TechCrunch`) и проседает (`DocR@6 = 0.2057`).
+3. **Почему Louvain Community Summaries (`08`) не подходят для MultiHopRAG**: глобальные саммари сообществ (`DocR@6 = 0.1252` при `765.8` токенах) ориентированы на обзорные вопросы по всему корпусу, но теряют точечные факты из конкретных статей и дат. Эксперимент подтверждает необходимость **локальных фактовых подграфов**.
+4. **Замечание по `Fact Recall` и информационной плотности**: `Vector-512 (k=10)` набирает высокий сырой `Fact Recall = 0.6190`, потому что передаёт в контекст ~4,700 токенов (~200 предложений, плотность `0.13` факта на 1k токенов). Наш чемпион `15` достигает `Fact Recall = 0.4150` всего за `341.1` токена — плотность **`1.22` факта на 1k токенов (в 9.3× выше)**.
+
+---
+
+## 5. Обоснование гибридного поиска и разбор по типам вопросов
+
+![Разбор качества по типам вопросов и отсечение null_query](artifacts/breakdown_by_query_type.png)
+
+| Система (`k=6`) | `inference_query` (N=816) | `comparison_query` (N=856) | `temporal_query` (N=583) | Null Rejection (N=301) | False Rejection |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `01_baseline_vector_chunks512_k6` | 0.4762 | 0.6371 | 0.5892 | 0.0000 | 0.0000 |
 | `05_hybrid_vector_bm25_rrf_k6` | 0.4687 | 0.6318 | 0.5978 | 0.0000 | 0.0000 |
 | `07_graphrag_pure_dedup_pruned_k6` | 0.2057 | 0.4932 | 0.4425 | 0.0000 | 0.0000 |
+| `09_hybrid_graph_vector_pruned_k6` | 0.5584 | 0.7181 | 0.7124 | 0.0000 | 0.0000 |
 | `10_hybrid_graph_vector_bm25_pruned_k6` | 0.6198 | 0.7730 | 0.7270 | 0.0000 | 0.0000 |
 | **`15_pareto_champion_k6_nullgate`** | **0.6662** | **0.8067** | **0.7647** | **0.9203** | **0.0111** |
 
-![Null Query Gate Curve](artifacts/null_query_gate_curve.png)
-
-Using 5-fold stratified out-of-fold logistic regression over retrieval confidence features (`top1_rerank`, `top2_rerank`, `mean_top3_rerank`, `top1_dense_sim`, `rerank_gap`, `top1_graph_ppr`), selecting threshold `0.86` rejects **92.03%** (`277 / 301`) of unanswerable `null_query` items (`0` tokens emitted) while maintaining **98.89%** non-null retention.
-
----
-
-## 6. Token Optimization Ablation
-
-![Token Optimization Ablation](artifacts/token_optimization_ablation.png)
-
-Each optimization stage cuts context bloat while improving retrieval precision:
-1. `01_baseline_vector_chunks512_k6`: **2,825 tokens** (`DocR@6 = 0.566`)
-2. `03_vector_chunks256_meta_k6`: **1,648 tokens (-42%)** via smaller metadata-prefixed chunks (`DocR@6 = 0.503`)
-3. `07_graphrag_pure_dedup_pruned_k6`: **453 tokens (-84%)** via entity deduplication, hub IDF pruning, sentence-level facts, and article-grouped headers
-4. `12_hybrid_graph_rerank_diverse_k6`: **392 tokens (-86%)** with `DocR@6` surging to **`0.751`** via 3-way fusion + Cross-Encoder reranking + diversity selection
-5. `15_pareto_champion_k6_nullgate`: **341 tokens (-88%)** with **`DocR@6 = 0.745`** and **92.0% null-query early exit**
+**Вывод по гибридизации (обоснование на цифрах):**
+- **Seed-Assisted PPR (`09`)**: добавление топ-6 плотных фактов `F:fid` из Qdrant в вектор персонализации PPR запускает 2-hop переход `F_1 → E:bridge_entity → F_2` и сразу поднимает `inference_query` с `0.2057` до `0.5584`, а общий `DocR@6` до `0.6588`.
+- **Добавление BM25 (`10`, 3-Way Hybrid)**: фиксирует точные даты, имена и названия изданий, поднимая `DocR@6` до `0.7057` — это заметно выше и чистого графа (`0.3761`), и `Vector+BM25` без графа (`0.5640`), и одного `BM25` (`0.6298`).
+- **Cross-Encoder + Multi-Hop Diversity (`12` / `15`)**: доводит `DocR@6` до **`0.7510` / `0.7450`**, а долю вопросов, где найдены **все** статьи-доказательства (`All-Ev Hit`), с `0.2541` до **`0.4665`**. Для MultiHopRAG гибрид **не избыточен, а даёт решающий прирост**.
 
 ---
 
-## 7. Live Defense Commands
+## 6. Абляция оптимизаций токенов и Early-Exit Null Gate
 
-1. **Inspect Knowledge Graph & Indexing Token Accounting**:
-   ```bash
-   uv run graphrag inspect-kg
-   ```
-2. **Run Side-by-Side Live Query Comparison (`inference`, `comparison`, `temporal`, `null_query`)**:
-   ```bash
-   uv run graphrag demo
-   ```
-3. **Run Any Custom Question Live**:
-   ```bash
-   uv run graphrag query "Did TechCrunch and The Verge both report on Sam Bankman-Fried's criminal trial?"
-   ```
-4. **Open MLflow Tracking UI**:
-   ```bash
-   uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5000
-   ```
+![Абляция оптимизации контекстных токенов против качества поиска](artifacts/token_optimization_ablation.png)
+
+Последовательный вклад оптимизаций (при `k=6`):
+1. `01_baseline_vector_chunks512_k6`: **2,825 токенов** (`DocR@6 = 0.566`) — исходный бейзлайн.
+2. `03_vector_chunks256_meta_k6`: **1,648 токенов (-42%)** — уменьшение чанков + шапка метаданных, но потеря recall (`0.503`).
+3. `07_graphrag_pure_dedup_pruned_k6`: **453 токена (-84%)** — 3-ступенчатая дедупликация сущностей, IDF-демпфирование хабов, pruning до атомарных предложений-фактов и группировка заголовков статей.
+4. `12_hybrid_graph_rerank_diverse_k6`: **392 токена (-86%)** при скачке качества до **`DocR@6 = 0.751`** за счёт 3-way hybrid, Cross-Encoder и диверсификации.
+5. `15_pareto_champion_k6_nullgate`: **341 токен (-88%)** при **`DocR@6 = 0.745`** за счёт раннего выхода на `null_query`.
+
+![Кривая порога раннего выхода NullQueryGate](artifacts/null_query_gate_curve.png)
+
+**Early-Exit Null Gate (`NullQueryGate`)**: 5-fold стратифицированная out-of-fold логистическая регрессия (без утечки данных) по 6 признакам уверенности (`top1_rerank`, `top2_rerank`, `mean_top3_rerank`, `top1_dense_sim`, `rerank_gap`, `top1_graph_ppr`). При откалиброванном пороге **`0.86`** гейт:
+- корректно отсекает **92.03%** (`277 / 301`) неразрешимых `null_query`, выдавая `Insufficient information.` и **`0` токенов**;
+- сохраняет **98.89%** ответимых вопросов (`false_rejection_rate = 1.11%`, `Null Gate F1 = 0.9187`).
+
+---
+
+## 7. Примеры сравнения на живых запросах (`artifacts/demo_cases.json`)
+
+| Тип вопроса | Ожидаемый ответ | Vanilla Vector RAG (512) | Pareto Champion GraphRAG (`k=6` + Null Gate) |
+| --- | --- | --- | --- |
+| `inference_query` (ID 1) | Donald Trump (`Fortune`, `The Age`) | **2,809 токенов** (`The Age`, `Fortune`) | **323 токена (-88.5%)**, `The Age` + `Fortune` + триплеты `(Trump, sue, Letitia James)` |
+| `comparison_query` (ID 11) | Yes (`The Age`, `Sporting News`) | **2,662 токена** (4 издания, шум) | **516 токенов (-80.6%)**, `Sporting News` + `The Age` + триплеты по Rugby World Cup |
+| `temporal_query` (ID 12) | Yes (`TechCrunch`) | **3,077 токенов** (только `CNBC`, **пропустил `TechCrunch`**) | **380 токенов (-87.7%)**, нашёл и `CNBC`, и **`TechCrunch`** |
+| `null_query` (ID 10) | Insufficient information. | **2,824 токена** (посторонние статьи `Polygon`, `The Guardian`) | **`0` токенов (-100%)**, `ABSTAINED (p_null = 0.9996)` |
+
+---
+
+## 8. Воспроизведение и команды для защиты
+
+```powershell
+cd c:\Users\artem\Desktop\labs\MLOps\lab-7\multihoprag-graphrag
+
+# 1. Инспекция графа знаний и токенов индексации
+uv run graphrag inspect-kg
+
+# 2. Быстрое сравнение бейзлайна и чемпиона на всех 4 типах вопросов
+uv run graphrag demo
+
+# 3. Живой инференс произвольного вопроса
+uv run graphrag query "Did TechCrunch and The Verge both report on Sam Bankman-Fried's criminal trial?"
+
+# 4. Запуск MLflow UI со всеми 16 экспериментами и графиками
+uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5001
+```
