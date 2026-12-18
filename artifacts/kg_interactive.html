@@ -1,0 +1,155 @@
+<html>
+    <head>
+        <meta charset="utf-8">
+        
+            <script src="lib/bindings/utils.js"></script>
+            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/dist/vis-network.min.css" integrity="sha512-WgxfT5LWjfszlPHXRmBWHkV2eceiWTOBvrKCNbdgDYTHrT2AeLCGbF4sZlZw3UMN3WtL0tGUoIAKsu8mllg/XA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/vis-network.min.js" integrity="sha512-LnvoEWDFrqGHlHmDD2101OrLcbsfkrzoSpvtSQtxK3RMnRV0eOkhhBN2dXHKRrUU8p2DGRTk35n4O8nWSVe1mQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+            
+        
+<center>
+<h1></h1>
+</center>
+
+<!-- <link rel="stylesheet" href="../node_modules/vis/dist/vis.min.css" type="text/css" />
+<script type="text/javascript" src="../node_modules/vis/dist/vis.js"> </script>-->
+        <link
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-eOJMYsd53ii+scO/bJGFsiCZc+5NDVN2yr8+0RDqr0Ql0h+rP48ckxlpbzKgwra6"
+          crossorigin="anonymous"
+        />
+        <script
+          src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/js/bootstrap.bundle.min.js"
+          integrity="sha384-JEW9xMcG8R+pH31jmWH6WWP0WintQrMb4s7ZOdauHnUtxwoG2vI5DkLtS3qm9Ekf"
+          crossorigin="anonymous"
+        ></script>
+
+
+        <center>
+          <h1></h1>
+        </center>
+        <style type="text/css">
+
+             #mynetwork {
+                 width: 100%;
+                 height: 750px;
+                 background-color: #ffffff;
+                 border: 1px solid lightgray;
+                 position: relative;
+                 float: left;
+             }
+
+             
+
+             
+
+             
+        </style>
+    </head>
+
+
+    <body>
+        <div class="card" style="width: 100%">
+            
+            
+            <div id="mynetwork" class="card-body"></div>
+        </div>
+
+        
+        
+
+        <script type="text/javascript">
+
+              // initialize global variables.
+              var edges;
+              var nodes;
+              var allNodes;
+              var allEdges;
+              var nodeColors;
+              var originalNodes;
+              var network;
+              var container;
+              var options, data;
+              var filter = {
+                  item : '',
+                  property : '',
+                  value : []
+              };
+
+              
+
+              
+
+              // This method is responsible for drawing the graph, returns the drawn network
+              function drawGraph() {
+                  var container = document.getElementById('mynetwork');
+
+                  
+
+                  // parsing and collecting nodes and edges from the python
+                  nodes = new vis.DataSet([{"color": "#1971c2", "font": {"color": "#212529"}, "id": "E:12993", "label": "October", "shape": "dot", "title": "entity: October"}, {"color": "#1971c2", "font": {"color": "#212529"}, "id": "E:10840", "label": "MacBook Pro", "shape": "dot", "title": "entity: MacBook Pro"}, {"color": "#1971c2", "font": {"color": "#212529"}, "id": "E:6197", "label": "Federal Trade Commission", "shape": "dot", "title": "entity: Federal Trade Commission"}, {"color": "#1971c2", "font": {"color": "#212529"}, "id": "E:17050", "label": "TechCrunch", "shape": "dot", "title": "entity: TechCrunch"}, {"color": "#1971c2", "font": {"color": "#212529"}, "id": "E:19442", "label": "iPad", "shape": "dot", "title": "entity: iPad"}, {"color": "#f59f00", "font": {"color": "#212529"}, "id": "A:0", "label": "200+ of the best deals from Amaz", "shape": "dot", "title": "article: 200+ of the best deals from Amaz"}, {"color": "#1971c2", "font": {"color": "#212529"}, "id": "E:10834", "label": "MacBook Air", "shape": "dot", "title": "entity: MacBook Air"}, {"color": "#2f9e44", "font": {"color": "#212529"}, "id": "S:Mashable", "label": "Mashable", "shape": "dot", "title": "source: Mashable"}, {"color": "#1971c2", "font": {"color": "#212529"}, "id": "E:15653", "label": "September", "shape": "dot", "title": "entity: September"}, {"color": "#f59f00", "font": {"color": "#212529"}, "id": "A:15", "label": "More from the US v Google trial:", "shape": "dot", "title": "article: More from the US v Google trial:"}, {"color": "#1971c2", "font": {"color": "#212529"}, "id": "E:5925", "label": "European Union", "shape": "dot", "title": "entity: European Union"}, {"color": "#e03131", "font": {"color": "#212529"}, "id": "E:841", "label": "Amazon", "shape": "dot", "title": "entity: Amazon"}, {"color": "#2f9e44", "font": {"color": "#212529"}, "id": "S:Cnbc | World Business News Leader", "label": "Cnbc | World Business News Leader", "shape": "dot", "title": "source: Cnbc | World Business News Leader"}, {"color": "#1971c2", "font": {"color": "#212529"}, "id": "E:10695", "label": "M1", "shape": "dot", "title": "entity: M1"}, {"color": "#f59f00", "font": {"color": "#212529"}, "id": "A:1", "label": "ASX set to drop as Wall Street\u0027s", "shape": "dot", "title": "article: ASX set to drop as Wall Street\u0027s"}, {"color": "#f59f00", "font": {"color": "#212529"}, "id": "A:11", "label": "Sam Altman backs teens\u0027 startup,", "shape": "dot", "title": "article: Sam Altman backs teens\u0027 startup,"}, {"color": "#1971c2", "font": {"color": "#212529"}, "id": "E:10828", "label": "Mac Mini M2", "shape": "dot", "title": "entity: Mac Mini M2"}, {"color": "#1971c2", "font": {"color": "#212529"}, "id": "E:9732", "label": "Kindle", "shape": "dot", "title": "entity: Kindle"}, {"color": "#2f9e44", "font": {"color": "#212529"}, "id": "S:TechCrunch", "label": "TechCrunch", "shape": "dot", "title": "source: TechCrunch"}, {"color": "#1971c2", "font": {"color": "#212529"}, "id": "E:1268", "label": "Apple Watch Series", "shape": "dot", "title": "entity: Apple Watch Series"}, {"color": "#f59f00", "font": {"color": "#212529"}, "id": "A:2", "label": "Amazon sellers sound off on the ", "shape": "dot", "title": "article: Amazon sellers sound off on the "}, {"color": "#2f9e44", "font": {"color": "#212529"}, "id": "S:The Sydney Morning Herald", "label": "The Sydney Morning Herald", "shape": "dot", "title": "source: The Sydney Morning Herald"}, {"color": "#1971c2", "font": {"color": "#212529"}, "id": "E:224", "label": "AI", "shape": "dot", "title": "entity: AI"}, {"color": "#1971c2", "font": {"color": "#212529"}, "id": "E:17032", "label": "Team GB", "shape": "dot", "title": "entity: Team GB"}]);
+                  edges = new vis.DataSet([{"from": "E:12993", "label": "announce_in", "title": "announce_in", "to": "E:841"}, {"from": "E:12993", "label": "", "title": "CO_OCCURS", "to": "E:15653"}, {"from": "E:10840", "label": "sell_at", "title": "sell_at", "to": "E:841"}, {"from": "E:10840", "label": "", "title": "CO_OCCURS", "to": "E:10834"}, {"from": "E:10840", "label": "", "title": "CO_OCCURS", "to": "E:10828"}, {"from": "E:10840", "label": "", "title": "CO_OCCURS", "to": "E:17032"}, {"from": "E:6197", "label": "sue", "title": "sue", "to": "E:841"}, {"from": "E:6197", "label": "sue_in", "title": "sue_in", "to": "E:15653"}, {"from": "E:6197", "label": "", "title": "CO_OCCURS", "to": "E:17050"}, {"from": "E:6197", "label": "", "title": "CO_OCCURS", "to": "E:224"}, {"from": "E:17050", "label": "", "title": "CO_OCCURS", "to": "E:5925"}, {"from": "E:17050", "label": "", "title": "CO_OCCURS", "to": "E:224"}, {"from": "E:17050", "label": "tell", "title": "tell", "to": "E:841"}, {"from": "E:19442", "label": "be_at", "title": "be_at", "to": "E:841"}, {"from": "E:19442", "label": "", "title": "CO_OCCURS", "to": "E:1268"}, {"from": "A:0", "label": "", "title": "PUBLISHED_BY", "to": "S:Mashable"}, {"from": "A:0", "label": "", "title": "MENTIONED_IN", "to": "E:841"}, {"from": "E:10834", "label": "", "title": "CO_OCCURS", "to": "E:10828"}, {"from": "E:10834", "label": "", "title": "CO_OCCURS", "to": "E:10695"}, {"from": "E:10834", "label": "not_discount_on", "title": "not_discount_on", "to": "E:841"}, {"from": "E:15653", "label": "update_in", "title": "update_in", "to": "E:841"}, {"from": "A:15", "label": "", "title": "PUBLISHED_BY", "to": "S:TechCrunch"}, {"from": "A:15", "label": "", "title": "MENTIONED_IN", "to": "E:841"}, {"from": "E:5925", "label": "settle_with", "title": "settle_with", "to": "E:841"}, {"from": "E:5925", "label": "", "title": "CO_OCCURS", "to": "E:224"}, {"from": "E:841", "label": "be_at", "title": "be_at", "to": "E:10695"}, {"from": "E:841", "label": "drop_at", "title": "drop_at", "to": "E:1268"}, {"from": "E:841", "label": "be_at", "title": "be_at", "to": "E:10828"}, {"from": "E:841", "label": "use", "title": "use", "to": "E:224"}, {"from": "E:841", "label": "sell_at", "title": "sell_at", "to": "E:17032"}, {"from": "E:841", "label": "announce", "title": "announce", "to": "E:9732"}, {"from": "E:841", "label": "", "title": "MENTIONED_IN", "to": "A:1"}, {"from": "E:841", "label": "", "title": "MENTIONED_IN", "to": "A:2"}, {"from": "E:841", "label": "", "title": "MENTIONED_IN", "to": "A:11"}, {"from": "S:Cnbc | World Business News Leader", "label": "", "title": "PUBLISHED_BY", "to": "A:2"}, {"from": "E:10695", "label": "", "title": "CO_OCCURS", "to": "E:10828"}, {"from": "A:1", "label": "", "title": "PUBLISHED_BY", "to": "S:The Sydney Morning Herald"}, {"from": "A:11", "label": "", "title": "PUBLISHED_BY", "to": "S:TechCrunch"}, {"from": "E:10828", "label": "start_with", "title": "start_with", "to": "E:17032"}]);
+
+                  nodeColors = {};
+                  allNodes = nodes.get({ returnType: "Object" });
+                  for (nodeId in allNodes) {
+                    nodeColors[nodeId] = allNodes[nodeId].color;
+                  }
+                  allEdges = edges.get({ returnType: "Object" });
+                  // adding nodes and edges to the graph
+                  data = {nodes: nodes, edges: edges};
+
+                  var options = {
+    "configure": {
+        "enabled": false
+    },
+    "edges": {
+        "color": {
+            "inherit": true
+        },
+        "smooth": {
+            "enabled": true,
+            "type": "dynamic"
+        }
+    },
+    "interaction": {
+        "dragNodes": true,
+        "hideEdgesOnDrag": false,
+        "hideNodesOnDrag": false
+    },
+    "physics": {
+        "enabled": true,
+        "stabilization": {
+            "enabled": true,
+            "fit": true,
+            "iterations": 1000,
+            "onlyDynamicEdges": false,
+            "updateInterval": 50
+        }
+    }
+};
+
+                  
+
+
+                  
+
+                  network = new vis.Network(container, data, options);
+
+                  
+
+                  
+
+                  
+
+
+                  
+
+                  return network;
+
+              }
+              drawGraph();
+        </script>
+    </body>
+</html>

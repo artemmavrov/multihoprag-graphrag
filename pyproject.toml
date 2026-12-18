@@ -1,0 +1,78 @@
+[project]
+name = "graphrag-bench"
+version = "0.1.0"
+description = "GraphRAG vs Vector/Hybrid RAG Pareto Benchmark on MultiHopRAG"
+readme = "README.md"
+authors = [
+    { name = "artemmavrov", email = "artemmavrov@gmail.com" }
+]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "datasets>=3.2.0",
+    "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
+    "huggingface-hub>=0.27.0",
+    "matplotlib>=3.10.0",
+    "mlflow>=2.20.0",
+    "networkx>=3.4.0",
+    "numpy>=2.1.0",
+    "pandas>=2.2.0",
+    "pydantic-settings>=2.7.0",
+    "pyvis>=0.3.2",
+    "qdrant-client>=1.13.0",
+    "rank-bm25>=0.2.2",
+    "rich>=13.9.0",
+    "scikit-learn>=1.6.0",
+    "scipy>=1.15.0",
+    "seaborn>=0.13.2",
+    "sentence-transformers>=3.4.0",
+    "spacy>=3.8.0,<3.9.0",
+    "tiktoken>=0.8.0",
+    "torch>=2.5.0",
+    "transformers>=4.48.0",
+    "typer>=0.15.0",
+]
+
+[project.scripts]
+graphrag = "graphrag_bench.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/graphrag_bench"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.9.0",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cu124", marker = "sys_platform == 'win32' or sys_platform == 'linux'" },
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

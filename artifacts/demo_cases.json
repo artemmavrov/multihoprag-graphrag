@@ -1,0 +1,157 @@
+{
+  "inference_query": {
+    "query_id": 1,
+    "question_type": "inference_query",
+    "query": "Which individual is implicated in both inflating the value of a Manhattan apartment to a figure not yet achieved in New York City's real estate history, according to 'Fortune', and is also accused of adjusting this apartment's valuation to compensate for a loss in another asset's worth, as reported by 'The Age'?",
+    "expected_answer": "Donald Trump",
+    "ground_truth_sources": [
+      "Fortune",
+      "The Age"
+    ],
+    "baseline": {
+      "context_tokens": 2809,
+      "sources": [
+        "The Age",
+        "Fortune"
+      ],
+      "preview": ": AP Between 2011 and 2016, Trump valued his apartment based on it being 30,000 square feet (2,787 square metres) in size — almost triple its actual measurement of 10,996 square feet. Because of this, New York State arrived at a valuation that was about a third of Trump’s in those years. They haven’t provided a more recent estimate.\n\nSpace inflation wasn’t the only issue. Between 2014 and 2015, Trump increased the value of the apartment to $US327"
+    },
+    "champion": {
+      "context_tokens": 323,
+      "abstained": false,
+      "null_prob": 0.7994,
+      "sources": [
+        "The Age",
+        "Fortune"
+      ],
+      "matched_entities": [
+        "Manhattan",
+        "New York",
+        "Fortune",
+        "Age"
+      ],
+      "kg_triples": [
+        "(Trump, award, Medal)",
+        "(Trump, appoint_to, National Labor Relations Board)",
+        "(Trump, sue, Letitia James)"
+      ],
+      "context": "[The $777 million surprise: Donald Trump is getting richer | The Age | 2023-11-07]\nTrump took the stand and testified that the properties whose values he's accused of inflating were actually undervalued, based on the premium his \"brand\" adds. Eric Trump Bloomberg values the property using recent Trump Tower sales, as well as those of comparable Manhattan penthouses. The residential condo tower on Manhattan's Upper East Side, formerly the Hotel Delmonico, isn't one of Trump's best-known buildings, but it's been the source of some significant asset inflations, according to the prosecution. The prosecution also claims two additional non-stabilised apartments in the building were overvalued beca"
+    }
+  },
+  "comparison_query": {
+    "query_id": 11,
+    "question_type": "comparison_query",
+    "query": "Does 'The Age' article suggest that Australia's Davis Cup team is aiming for an improvement in their performance compared to the previous year, while the 'Sporting News' article indicates that the South Africa national rugby team has already achieved an improvement to reach the Rugby World Cup semi-finals?",
+    "expected_answer": "Yes",
+    "ground_truth_sources": [
+      "The Age",
+      "Sporting News"
+    ],
+    "baseline": {
+      "context_tokens": 2662,
+      "sources": [
+        "The Roar | Sports Writers Blog",
+        "The Age",
+        "TalkSport",
+        "Sporting News"
+      ],
+      "preview": "Beach, eat fish and chips, have a nice flat white. It was always going to be a battle. When you’ve got a team that hasn’t done well for a long period of time, it’s always a battle.”\n\nAdvertisement\n\nJones said it was crucial that Rugby Australia got alignment in the code from grassroots through to the top team as it looks to rebuild it’s international standing. Australia, a two-time world champion, is currently ranked 10th in the world.\n\n“You just"
+    },
+    "champion": {
+      "context_tokens": 516,
+      "abstained": false,
+      "null_prob": 0.0146,
+      "sources": [
+        "Sporting News",
+        "The Age",
+        "Zee Business"
+      ],
+      "matched_entities": [
+        "Australia",
+        "Davis Cup",
+        "South Africa",
+        "Rugby World Cup",
+        "AUS vs",
+        "this Davis Cup"
+      ],
+      "kg_triples": [
+        "(Rugby World Cup, play_at, Cheslin Kolbe)",
+        "(South Africa, be_in, India)",
+        "(South Africa, take, England)"
+      ],
+      "context": "[Where to watch England vs South Africa: Live stream, TV channel, lineups, odds for 2023 Rugby World Cup semifinal | Sporting News | 2023-10-20]\nThe Springboks have done it tough, too, having already faced two of the tournament favourites on their way to the semi-finals. Here is the @EnglandRugby team to take on reigning champions South Africa in the semi-final in Paris#RWC2023 | #ENGvRSA pic.twitter.com/nkf6rXBPUU - Rugby World Cup (@rugbyworldcup) October 19, 2023 England starting XV: Freddie Steward, Jonny May, Joe Marchant, Manu Tuilagi, Elliot Daly, Owen Farrell, Alex Mitchell;\n\n['Biggest win of my career': De Minaur, Popyrin power Australia into Davis Cup final | The Age | 2023-11-24]\n"
+    }
+  },
+  "temporal_query": {
+    "query_id": 12,
+    "question_type": "temporal_query",
+    "query": "After the TechCrunch report on October 7, 2023, concerning Dave Clark's comments on Flexport, and the subsequent TechCrunch article on October 30, 2023, regarding Ryan Petersen's actions at Flexport, was there a change in the nature of the events reported?",
+    "expected_answer": "Yes",
+    "ground_truth_sources": [
+      "TechCrunch"
+    ],
+    "baseline": {
+      "context_tokens": 3077,
+      "sources": [
+        "Cnbc | World Business News Leader"
+      ],
+      "preview": "top deputies. It's also indicative of a bigger challenge facing Flexport, whose software is designed to simplify the process of transporting goods. The company was valued at $8 billion by private investors in early 2022, just as the economy was turning and the 10-year tech bull market was coming to an end. As a high-valued company backed by powerful VCs, Flexport has been trying to simultaneously operate in Silicon Valley startup growth mode whil"
+    },
+    "champion": {
+      "context_tokens": 380,
+      "abstained": false,
+      "null_prob": 0.0,
+      "sources": [
+        "Cnbc | World Business News Leader",
+        "TechCrunch"
+      ],
+      "matched_entities": [
+        "TechCrunch",
+        "Dave Clark",
+        "Flexport",
+        "Ryan Petersen",
+        "October",
+        "Nature"
+      ],
+      "kg_triples": [
+        "(Ryan Petersen, take_on, Sept)",
+        "(Ryan Petersen, appear_at, a \"Tech Talk)",
+        "(Getty Images, take_on, Sept)"
+      ],
+      "context": "[The inside story of Dave Clark's tumultuous last days at Flexport | Cnbc | World Business News Leader | 2023-10-02]\n\"Ryan Petersen returned as CEO in order to restore Flexport's culture of customer engagement, and drive the growth and cost discipline required to return the company to profitability,\" the spokesperson said in a statement. Ryan Petersen, chief executive officer of Flexport, participates in a panel discussion during the Milken Institute Global Conference in Beverly Hills, California, U.S., on Wednesday, May 4, 2022. Getty Images On Sept. 13, Flexport founder Ryan Petersen took the stage at North America's premier supply chain conference in Phoenix.\n\n[Cruise hits the brakes on d"
+    }
+  },
+  "null_query": {
+    "query_id": 10,
+    "question_type": "null_query",
+    "query": "Considering the information from a BBC article detailing Sridevi's achievements in the Indian film industry and a Times of India report on her posthumous honors, which single character from a film portrayed by Sridevi has been recognized for its cultural impact and has also been commemorated with a special award after her passing?",
+    "expected_answer": "Insufficient information.",
+    "ground_truth_sources": [],
+    "baseline": {
+      "context_tokens": 2824,
+      "sources": [
+        "Polygon",
+        "The Independent - Life and Style",
+        "The Guardian"
+      ],
+      "preview": ", post-Fukushima Shin Godzilla. And it returns to the original recipe.\n\nMinus One is a throwback: to the post-WWII Tokyo setting, to 1950s human melodrama, and to a kaiju singularly focused on the obliteration of large, human-made structures. Its hero, Koichi Shikishima, is a kamikaze pilot who, in the final days of the war, fakes a technical issue with his plane, taking shelter in a repair facility on a small island that just so happens to be in"
+    },
+    "champion": {
+      "context_tokens": 0,
+      "abstained": true,
+      "null_prob": 0.9996,
+      "sources": [],
+      "matched_entities": [
+        "BBC",
+        "Indian",
+        "India"
+      ],
+      "kg_triples": [
+        "(Kōji Yakusho, follow, Kenichi Takabe)",
+        "(Lily Gladstone, eat_in, Killers of the Flower Moon)",
+        "(India, ship_to, Israel)"
+      ],
+      "context": "Insufficient information."
+    }
+  }
+}

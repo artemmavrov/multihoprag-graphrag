@@ -1,0 +1,301 @@
+{
+  "best_threshold": 0.8600000000000001,
+  "sweep": [
+    {
+      "threshold": 0.2,
+      "null_rejection_rate": 0.9800664451827242,
+      "non_null_retention_rate": 0.9161862527716186,
+      "precision": 0.609504132231405,
+      "f1": 0.7515923566878981,
+      "avg_tokens": 311.34037558685446
+    },
+    {
+      "threshold": 0.22,
+      "null_rejection_rate": 0.9800664451827242,
+      "non_null_retention_rate": 0.9201773835920177,
+      "precision": 0.6210526315789474,
+      "f1": 0.7603092783505155,
+      "avg_tokens": 312.84037558685446
+    },
+    {
+      "threshold": 0.24,
+      "null_rejection_rate": 0.9800664451827242,
+      "non_null_retention_rate": 0.9237250554323725,
+      "precision": 0.6316916488222698,
+      "f1": 0.7682291666666666,
+      "avg_tokens": 314.05164319248826
+    },
+    {
+      "threshold": 0.26,
+      "null_rejection_rate": 0.9800664451827242,
+      "non_null_retention_rate": 0.9277161862527716,
+      "precision": 0.6441048034934498,
+      "f1": 0.77733860342556,
+      "avg_tokens": 315.57511737089203
+    },
+    {
+      "threshold": 0.28,
+      "null_rejection_rate": 0.9800664451827242,
+      "non_null_retention_rate": 0.9303769401330377,
+      "precision": 0.6526548672566371,
+      "f1": 0.7835325365205843,
+      "avg_tokens": 316.5007824726135
+    },
+    {
+      "threshold": 0.3,
+      "null_rejection_rate": 0.9800664451827242,
+      "non_null_retention_rate": 0.9352549889135255,
+      "precision": 0.6689342403628118,
+      "f1": 0.7951482479784366,
+      "avg_tokens": 318.329420970266
+    },
+    {
+      "threshold": 0.32,
+      "null_rejection_rate": 0.9800664451827242,
+      "non_null_retention_rate": 0.9388026607538803,
+      "precision": 0.6812933025404158,
+      "f1": 0.8038147138964579,
+      "avg_tokens": 319.7507824726135
+    },
+    {
+      "threshold": 0.34,
+      "null_rejection_rate": 0.9767441860465116,
+      "non_null_retention_rate": 0.9432372505543237,
+      "precision": 0.6966824644549763,
+      "f1": 0.8132780082987552,
+      "avg_tokens": 321.54733959311426
+    },
+    {
+      "threshold": 0.36,
+      "null_rejection_rate": 0.9767441860465116,
+      "non_null_retention_rate": 0.9467849223946785,
+      "precision": 0.7101449275362319,
+      "f1": 0.8223776223776225,
+      "avg_tokens": 322.7902973395931
+    },
+    {
+      "threshold": 0.38,
+      "null_rejection_rate": 0.9767441860465116,
+      "non_null_retention_rate": 0.9498891352549889,
+      "precision": 0.7223587223587223,
+      "f1": 0.8305084745762712,
+      "avg_tokens": 324.03286384976525
+    },
+    {
+      "threshold": 0.4,
+      "null_rejection_rate": 0.9767441860465116,
+      "non_null_retention_rate": 0.9521064301552107,
+      "precision": 0.7313432835820896,
+      "f1": 0.8364153627311521,
+      "avg_tokens": 324.8888888888889
+    },
+    {
+      "threshold": 0.42,
+      "null_rejection_rate": 0.9767441860465116,
+      "non_null_retention_rate": 0.953880266075388,
+      "precision": 0.7386934673366834,
+      "f1": 0.8412017167381973,
+      "avg_tokens": 325.47261345852894
+    },
+    {
+      "threshold": 0.44,
+      "null_rejection_rate": 0.9767441860465116,
+      "non_null_retention_rate": 0.953880266075388,
+      "precision": 0.7386934673366834,
+      "f1": 0.8412017167381973,
+      "avg_tokens": 325.47261345852894
+    },
+    {
+      "threshold": 0.46,
+      "null_rejection_rate": 0.9767441860465116,
+      "non_null_retention_rate": 0.9569844789356985,
+      "precision": 0.7519181585677749,
+      "f1": 0.8497109826589595,
+      "avg_tokens": 326.60993740219095
+    },
+    {
+      "threshold": 0.48,
+      "null_rejection_rate": 0.9767441860465116,
+      "non_null_retention_rate": 0.9578713968957872,
+      "precision": 0.7557840616966581,
+      "f1": 0.8521739130434782,
+      "avg_tokens": 326.95539906103284
+    },
+    {
+      "threshold": 0.5,
+      "null_rejection_rate": 0.9767441860465116,
+      "non_null_retention_rate": 0.9587583148558758,
+      "precision": 0.7596899224806202,
+      "f1": 0.8546511627906977,
+      "avg_tokens": 327.27464788732397
+    },
+    {
+      "threshold": 0.52,
+      "null_rejection_rate": 0.9767441860465116,
+      "non_null_retention_rate": 0.9614190687361419,
+      "precision": 0.7716535433070866,
+      "f1": 0.8621700879765396,
+      "avg_tokens": 328.193661971831
+    },
+    {
+      "threshold": 0.54,
+      "null_rejection_rate": 0.973421926910299,
+      "non_null_retention_rate": 0.9636363636363636,
+      "precision": 0.7813333333333333,
+      "f1": 0.8668639053254438,
+      "avg_tokens": 329.1377151799687
+    },
+    {
+      "threshold": 0.56,
+      "null_rejection_rate": 0.973421926910299,
+      "non_null_retention_rate": 0.9649667405764967,
+      "precision": 0.7876344086021505,
+      "f1": 0.8707280832095097,
+      "avg_tokens": 329.61189358372457
+    },
+    {
+      "threshold": 0.58,
+      "null_rejection_rate": 0.973421926910299,
+      "non_null_retention_rate": 0.9667405764966741,
+      "precision": 0.7961956521739131,
+      "f1": 0.8759342301943199,
+      "avg_tokens": 330.3008607198748
+    },
+    {
+      "threshold": 0.6,
+      "null_rejection_rate": 0.973421926910299,
+      "non_null_retention_rate": 0.9685144124168514,
+      "precision": 0.804945054945055,
+      "f1": 0.8812030075187971,
+      "avg_tokens": 330.9381846635368
+    },
+    {
+      "threshold": 0.62,
+      "null_rejection_rate": 0.973421926910299,
+      "non_null_retention_rate": 0.9698447893569845,
+      "precision": 0.8116343490304709,
+      "f1": 0.8851963746223566,
+      "avg_tokens": 331.46322378716746
+    },
+    {
+      "threshold": 0.64,
+      "null_rejection_rate": 0.9667774086378738,
+      "non_null_retention_rate": 0.9707317073170731,
+      "precision": 0.8151260504201681,
+      "f1": 0.8844984802431611,
+      "avg_tokens": 332.2085289514867
+    },
+    {
+      "threshold": 0.66,
+      "null_rejection_rate": 0.9601328903654485,
+      "non_null_retention_rate": 0.9707317073170731,
+      "precision": 0.8140845070422535,
+      "f1": 0.8810975609756098,
+      "avg_tokens": 332.5492957746479
+    },
+    {
+      "threshold": 0.68,
+      "null_rejection_rate": 0.9601328903654485,
+      "non_null_retention_rate": 0.9742793791574279,
+      "precision": 0.8328530259365994,
+      "f1": 0.8919753086419753,
+      "avg_tokens": 333.73630672926447
+    },
+    {
+      "threshold": 0.7,
+      "null_rejection_rate": 0.9501661129568106,
+      "non_null_retention_rate": 0.9747228381374723,
+      "precision": 0.8338192419825073,
+      "f1": 0.8881987577639753,
+      "avg_tokens": 334.329420970266
+    },
+    {
+      "threshold": 0.72,
+      "null_rejection_rate": 0.9501661129568106,
+      "non_null_retention_rate": 0.9764966740576496,
+      "precision": 0.8436578171091446,
+      "f1": 0.89375,
+      "avg_tokens": 334.9679186228482
+    },
+    {
+      "threshold": 0.74,
+      "null_rejection_rate": 0.9435215946843853,
+      "non_null_retention_rate": 0.976940133037694,
+      "precision": 0.8452380952380952,
+      "f1": 0.8916797488226059,
+      "avg_tokens": 335.44679186228484
+    },
+    {
+      "threshold": 0.76,
+      "null_rejection_rate": 0.9401993355481728,
+      "non_null_retention_rate": 0.9796008869179601,
+      "precision": 0.8601823708206687,
+      "f1": 0.8984126984126986,
+      "avg_tokens": 336.57707355242565
+    },
+    {
+      "threshold": 0.78,
+      "null_rejection_rate": 0.9335548172757475,
+      "non_null_retention_rate": 0.9818181818181818,
+      "precision": 0.8726708074534162,
+      "f1": 0.9020866773675763,
+      "avg_tokens": 337.76369327073553
+    },
+    {
+      "threshold": 0.8,
+      "null_rejection_rate": 0.9335548172757475,
+      "non_null_retention_rate": 0.9835920177383592,
+      "precision": 0.8836477987421384,
+      "f1": 0.9079159935379644,
+      "avg_tokens": 338.36384976525824
+    },
+    {
+      "threshold": 0.82,
+      "null_rejection_rate": 0.9302325581395349,
+      "non_null_retention_rate": 0.9862527716186252,
+      "precision": 0.9003215434083601,
+      "f1": 0.9150326797385621,
+      "avg_tokens": 339.5802034428795
+    },
+    {
+      "threshold": 0.84,
+      "null_rejection_rate": 0.920265780730897,
+      "non_null_retention_rate": 0.9880266075388027,
+      "precision": 0.9111842105263158,
+      "f1": 0.9157024793388431,
+      "avg_tokens": 340.8153364632238
+    },
+    {
+      "threshold": 0.86,
+      "null_rejection_rate": 0.920265780730897,
+      "non_null_retention_rate": 0.9889135254988913,
+      "precision": 0.9172185430463576,
+      "f1": 0.9187396351575456,
+      "avg_tokens": 341.1463223787167
+    },
+    {
+      "threshold": 0.88,
+      "null_rejection_rate": 0.9036544850498339,
+      "non_null_retention_rate": 0.9906873614190688,
+      "precision": 0.9283276450511946,
+      "f1": 0.9158249158249158,
+      "avg_tokens": 342.73826291079814
+    },
+    {
+      "threshold": 0.9,
+      "null_rejection_rate": 0.8870431893687708,
+      "non_null_retention_rate": 0.9920177383592018,
+      "precision": 0.9368421052631579,
+      "f1": 0.9112627986348123,
+      "avg_tokens": 344.1643192488263
+    },
+    {
+      "threshold": 0.92,
+      "null_rejection_rate": 0.8737541528239202,
+      "non_null_retention_rate": 0.9951219512195122,
+      "precision": 0.9598540145985401,
+      "f1": 0.9147826086956522,
+      "avg_tokens": 346.0817683881064
+    }
+  ]
+}
